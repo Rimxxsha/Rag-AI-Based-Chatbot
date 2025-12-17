@@ -1,0 +1,272 @@
+# AI Chatbot with Enhanced RAG Pipeline
+
+An intelligent chatbot that combines document knowledge bases, live web search, and large language models through an automatic routing system. The system intelligently decides whether to use uploaded documents, live web data, or the model's own knowledge based on the user's query.
+
+## 🚀 Features
+
+- **Automatic Intelligent Routing**: LLM-powered query classification
+- **Document Knowledge Base**: Upload and query PDF, DOCX, and TXT files
+- **Live Web Search**: Real-time information retrieval for current events
+- **Email Integration**: Send chat history via email
+- **Persistent Vector Store**: Save and reload document embeddings
+- **Streaming Responses**: Real-time response generation
+- **Context Transparency**: See exactly what information was used
+
+## 🛠️ Tech Stack
+
+### Core Framework
+- **Streamlit**: Web application framework for the user interface
+- **Python 3.8+**: Core programming language
+
+### Large Language Models
+- **Groq API**: Fast inference with Llama-3.1-8b-instant model
+- **LLM Router**: Automatic query classification using the same LLM
+
+### RAG (Retrieval-Augmented Generation) Pipeline
+- **LangChain**: RAG framework and document processing
+- **FAISS**: Vector database for semantic search
+- **HuggingFace Embeddings**: `sentence-transformers/all-mpnet-base-v2` for text embeddings
+- **RecursiveCharacterTextSplitter**: Intelligent document chunking
+
+### Document Processing
+- **PyMuPDF (fitz)**: PDF text extraction
+- **python-docx**: Microsoft Word document processing
+- **Built-in text processing**: Plain text file handling
+
+### Web Search & Integration
+- **Serper API**: Google search results via API
+- **SendGrid**: Email delivery service
+- **Requests**: HTTP client for API calls
+
+### Environment & Configuration
+- **python-dotenv**: Environment variable management
+- **hashlib**: File deduplication and integrity checking
+- **JSON**: Metadata storage and configuration
+
+## 🏗️ Architecture & Pipeline
+
+### 1. Automatic Routing System
+
+```
+User Query → LLM Classifier → Route Decision → Pipeline Execution
+```
+
+The system uses an LLM-based classifier that analyzes each query and automatically routes it to one of three pipelines:
+
+- **LIVE**: Current/real-time information (news, prices, weather, etc.)
+- **DOCS**: Information from uploaded documents
+- **LLM**: General knowledge and reasoning
+
+### 2. Pipeline Details
+
+#### LIVE Data Pipeline
+```
+Query → Web Search (Serper) → Result Processing → Context Creation → LLM Response
+```
+- Triggers for: "latest", "today", "news", "current", "trending", etc.
+- Uses Serper API for Google search results
+- Processes both organic and news results
+- Filters and formats results for optimal context
+
+#### DOCS Data Pipeline
+```
+Query → Vector Search (FAISS) → Context Retrieval → Document Ranking → LLM Response
+```
+- Triggers for: document-specific queries, uploaded file references
+- Uses semantic similarity search with embeddings
+- Ranks results by relevance score
+- Cites specific document sources
+
+#### LLM Generation Pipeline
+```
+Query → Chat History Context → Direct LLM Response
+```
+- Triggers for: general knowledge, reasoning, conversations
+- Uses model's training knowledge
+- Includes recent chat history for context
+
+### 3. Document Processing Workflow
+
+```
+File Upload → Format Detection → Text Extraction → Document Creation → 
+Text Splitting → Embedding Generation → Vector Store Update → Persistence
+```
+
+#### Supported Formats:
+- **PDF**: Extracted using PyMuPDF
+- **DOCX**: Processed with python-docx
+- **TXT**: Direct UTF-8 decoding
+
+#### Chunking Strategy:
+- **Chunk Size**: 800 characters
+- **Overlap**: 200 characters
+- **Separators**: Paragraph breaks, sentences, spaces
+
+### 4. Vector Store Management
+
+```
+Documents → Embeddings → FAISS Index → Local Storage → Metadata Tracking
+```
+
+- **Embedding Model**: `sentence-transformers/all-mpnet-base-v2`
+- **Storage**: Local FAISS index with pickle serialization
+- **Metadata**: JSON file tracking files, chunks, and timestamps
+- **Deduplication**: MD5 hash-based file deduplication
+
+## 📋 Setup Instructions
+
+### 1. Environment Variables
+
+Create a `.env` file with the following keys:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+SERPER_API_KEY=your_serper_api_key
+SENDGRID_API_KEY=your_sendgrid_api_key
+FROM_EMAIL=your_verified_sender_email
+```
+
+### 2. API Keys Required
+
+- **Groq API**: For LLM inference and routing
+- **Serper API**: For web search functionality
+- **SendGrid API**: For email functionality (optional)
+
+### 3. Installation
+
+```bash
+pip install streamlit python-dotenv requests PyMuPDF python-docx groq sendgrid
+pip install langchain langchain-community faiss-cpu sentence-transformers
+```
+
+### 4. Run Application
+
+```bash
+streamlit run app.py
+```
+
+## 🔄 Routing Logic
+
+The LLM classifier analyzes queries using these criteria:
+
+### LIVE Route Triggers:
+- Keywords: "latest", "today", "news", "current", "trending", "now"
+- Current events, market data, weather, sports scores
+- Time-sensitive information requests
+
+### DOCS Route Triggers:
+- References to uploaded files, manuals, policies
+- Document-specific questions
+- Internal knowledge base queries
+- Only when documents are actually uploaded
+
+### LLM Route Triggers:
+- General knowledge questions
+- Reasoning and analysis tasks
+- Conversational queries
+- When no specific context is needed
+
+## 📊 Performance Optimizations
+
+### Embedding & Retrieval
+- **Advanced Embedding Model**: All-MiniLM-L6-v2 replacement with all-mpnet-base-v2
+- **Relevance Scoring**: Normalized similarity scores with quality thresholds
+- **Context Filtering**: Only high-quality matches included
+- **Batch Processing**: Efficient document chunking and embedding
+
+### Search Enhancement
+- **Multi-source Results**: Combines organic and news results
+- **Content Filtering**: Minimum snippet length requirements
+- **Result Ranking**: Relevance-based sorting
+- **Error Handling**: Graceful degradation on API failures
+
+### Memory Management
+- **Streamlit Caching**: Cached embeddings and text splitters
+- **Incremental Updates**: Add documents without rebuilding entire index
+- **Metadata Tracking**: Efficient file deduplication
+
+## 🗂️ File Structure
+
+```
+project/
+├── app.py                 # Main application
+├── .env                   # Environment variables
+├── requirements.txt       # Python dependencies
+├── vector_store/          # Vector database storage
+│   ├── index.faiss       # FAISS index file
+│   ├── index.pkl         # Serialized vector store
+│   └── metadata.json     # File and embedding metadata
+└── README.md             # This file
+```
+
+## 🔧 Configuration Options
+
+### Chunking Parameters
+- **Chunk Size**: 800 characters (adjustable)
+- **Overlap**: 200 characters (adjustable)
+- **Separators**: Customizable text splitting rules
+
+### Retrieval Parameters
+- **Top-K Results**: 5 documents (adjustable)
+- **Quality Threshold**: 2.0 similarity score
+- **Context Window**: Automatic optimization
+
+### Model Parameters
+- **RAG Mode**: Temperature 0.1, Max tokens 1000
+- **Fallback Mode**: Temperature 0.7, Max tokens 800
+- **Streaming**: Real-time response generation
+
+## 🚦 Usage Examples
+
+### Document Queries
+```
+"What does the user manual say about installation?"
+"Summarize the key points from the uploaded policy document"
+"Find information about pricing in the contract"
+```
+
+### Live Information
+```
+"What's the latest news about AI?"
+"Current Bitcoin price"
+"Today's weather forecast"
+"Recent market updates"
+```
+
+### General Knowledge
+```
+"Explain machine learning concepts"
+"How does photosynthesis work?"
+"Write a Python function for sorting"
+```
+
+## 🔍 Debugging & Monitoring
+
+The application provides comprehensive debugging information:
+
+- **Route Selection**: Shows which pipeline was chosen and why
+- **Context Sources**: Displays document sources and relevance scores
+- **Processing Status**: Real-time pipeline execution updates
+- **Error Handling**: Detailed error messages and fallback options
+
+## 🛡️ Error Handling
+
+- **API Failures**: Graceful degradation with informative messages
+- **File Processing**: Individual file error handling with skip functionality
+- **Vector Store**: Automatic rebuilding for compatibility issues
+- **Search Timeouts**: 30-second timeout with error reporting
+
+## 📈 Scalability Considerations
+
+- **Vector Store**: Supports incremental document addition
+- **Memory Efficiency**: Chunked processing and caching
+- **API Rate Limits**: Configurable timeouts and error handling
+- **Storage**: Local persistence with metadata tracking
+
+## 🔐 Security Features
+
+- **Environment Variables**: Secure API key management
+- **Input Validation**: File type and content validation
+- **Error Sanitization**: Safe error message display
+- **Email Validation**: Optional email functionality with confirmation
+
